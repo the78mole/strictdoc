@@ -74,6 +74,11 @@ contains the pages, the navigation, the search and the static editor. Mermaid,
 MathJax and PlantUML can be embedded only if used (default), always embedded,
 or loaded from a CDN. The fonts can be embedded or taken from the reader's
 system. See [LINK: SECTION-UG-Single-file-HTML-export].
+
+3\) New experimental feature ``CHOICE_STATISTICS_SCREEN``: a screen with one
+table per ``SingleChoice`` field, for example ``STATUS``. The table shows the
+number of nodes per option and per document, the nodes without a value, and
+the totals. See [LINK: SECTION-UG-Choice-statistics-screen].
 <<<
 
 [[/SECTION]]

@@ -1,0 +1,14 @@
+#
+# The html-single format packs the choice statistics screen into the single
+# HTML file.
+#
+# @relation(SDOC-SRS-218, scope=file)
+#
+
+RUN: %strictdoc export %S --formats html-single --output-dir %T | filecheck %s
+CHECK: Export completed.
+
+RUN: %cat "%T/html-single/Choice_statistics_test.html" | filecheck %s --check-prefix CHECK-HTML
+CHECK-HTML: <script type="application/json" id="strictdoc-html-single-data">
+CHECK-HTML-SAME: "_static/choice_statistics.css":["text/css"
+CHECK-HTML-SAME: "choice_statistics.html":["text/html"
