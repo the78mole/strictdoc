@@ -3,7 +3,7 @@
 # per document. The nodes of an included document count for the including
 # document. A document without the field has no row.
 #
-# @relation(SDOC-SRS-218, scope=file)
+# @relation(SDOC-SRS-219, scope=file)
 #
 
 RUN: %strictdoc export %S --output-dir %T | filecheck %s

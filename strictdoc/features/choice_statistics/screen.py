@@ -1,21 +1,21 @@
 """
 Render the choice statistics screen.
 
-@relation(SDOC-SRS-218, scope=file)
+@relation(SDOC-SRS-219, scope=file)
 """
 
 import os
 
 from strictdoc.core.project_config import ProjectConfig
 from strictdoc.core.traceability_index import TraceabilityIndex
-from strictdoc.export.html.html_templates import HTMLTemplates
-from strictdoc.formats.sdoc_source_code.models.link_renderer import LinkRenderer
 from strictdoc.features.choice_statistics.generator import (
     ChoiceStatisticsGenerator,
 )
 from strictdoc.features.choice_statistics.view_object import (
     ChoiceStatisticsViewObject,
 )
+from strictdoc.html.html_templates import HTMLTemplates
+from strictdoc.html.renderers.link_renderer import LinkRenderer
 
 
 def render_choice_statistics_screen(

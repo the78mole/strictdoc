@@ -2,7 +2,7 @@
 The single-file export shows the pages of the HTML export, follows the
 links between them, keeps the browser history and runs the static editor.
 
-@relation(SDOC-SRS-217, scope=file)
+@relation(SDOC-SRS-218, scope=file)
 """
 
 import os

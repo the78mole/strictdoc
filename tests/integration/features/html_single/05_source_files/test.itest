@@ -2,7 +2,7 @@
 # The single-file export leaves out the source file pages unless
 # --html-single-include-source-files includes them.
 #
-# @relation(SDOC-SRS-217, scope=file)
+# @relation(SDOC-SRS-218, scope=file)
 #
 
 RUN: %strictdoc export %S --formats html-single --output-dir %T/default | filecheck %s

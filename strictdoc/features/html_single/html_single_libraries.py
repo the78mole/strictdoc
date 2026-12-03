@@ -11,7 +11,7 @@ instead and exposes it as the same global (PlantUMLCore).
 When a vendored library is upgraded, update its CDN path and integrity hash
 here. A unit test compares the hashes with the vendored files.
 
-@relation(SDOC-SRS-217, scope=file)
+@relation(SDOC-SRS-218, scope=file)
 """
 
 import re

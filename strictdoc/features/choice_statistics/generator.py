@@ -1,11 +1,17 @@
 """
 Count the values of the SingleChoice fields per document.
 
-@relation(SDOC-SRS-218, scope=file)
+@relation(SDOC-SRS-219, scope=file)
 """
 
 from typing import Dict, List, Optional
 
+from strictdoc.core.document_type import DocumentType
+from strictdoc.core.traceability_index import TraceabilityIndex
+from strictdoc.features.choice_statistics.models import (
+    ChoiceFieldStatistics,
+    ChoiceStatisticsRow,
+)
 from strictdoc.formats.sdoc.models.document import SDocDocument
 from strictdoc.formats.sdoc.models.document_grammar import DocumentGrammar
 from strictdoc.formats.sdoc.models.grammar_element import (
@@ -13,12 +19,6 @@ from strictdoc.formats.sdoc.models.grammar_element import (
     GrammarElementFieldSingleChoice,
 )
 from strictdoc.formats.sdoc.models.node import SDocNode
-from strictdoc.core.traceability_index import TraceabilityIndex
-from strictdoc.core.document_type import DocumentType
-from strictdoc.features.choice_statistics.models import (
-    ChoiceFieldStatistics,
-    ChoiceStatisticsRow,
-)
 
 
 class ChoiceStatisticsGenerator:

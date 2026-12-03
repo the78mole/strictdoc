@@ -1,7 +1,7 @@
 """
 Runs the single-file HTML export for the end-to-end tests of html-single.
 
-@relation(SDOC-SRS-217, scope=file)
+@relation(SDOC-SRS-218, scope=file)
 """
 
 import shutil

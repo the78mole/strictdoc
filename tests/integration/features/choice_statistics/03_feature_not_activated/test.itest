@@ -2,7 +2,7 @@
 # Without CHOICE_STATISTICS_SCREEN, StrictDoc exports no choice statistics
 # screen and no link to it.
 #
-# @relation(SDOC-SRS-218, scope=file)
+# @relation(SDOC-SRS-219, scope=file)
 #
 
 RUN: %strictdoc export %S --output-dir %T | filecheck %s

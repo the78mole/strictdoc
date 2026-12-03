@@ -3,7 +3,7 @@
 # writes the HTML export, even if --formats does not list html. The content
 # uses no library, so the default mode "auto" leaves all libraries out.
 #
-# @relation(SDOC-SRS-217, scope=file)
+# @relation(SDOC-SRS-218, scope=file)
 #
 
 RUN: %strictdoc export %S --formats html-single --output-dir %T | filecheck %s

@@ -1,7 +1,7 @@
 """
 The quick choice buttons of the static editor work in the single-file export.
 
-@relation(SDOC-SRS-217, scope=file)
+@relation(SDOC-SRS-218, scope=file)
 """
 
 import os

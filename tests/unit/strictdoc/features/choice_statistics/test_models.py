@@ -1,5 +1,5 @@
 """
-@relation(SDOC-SRS-218, scope=file)
+@relation(SDOC-SRS-219, scope=file)
 """
 
 from strictdoc.features.choice_statistics.models import (

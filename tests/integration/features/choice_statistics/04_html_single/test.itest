@@ -2,7 +2,7 @@
 # The html-single format packs the choice statistics screen into the single
 # HTML file.
 #
-# @relation(SDOC-SRS-218, scope=file)
+# @relation(SDOC-SRS-219, scope=file)
 #
 
 RUN: %strictdoc export %S --formats html-single --output-dir %T | filecheck %s

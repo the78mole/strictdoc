@@ -2,7 +2,7 @@
 # With --html-single-libraries cdn, the single-file export loads Mermaid,
 # MathJax and PlantUML from a CDN, with pinned versions and integrity hashes.
 #
-# @relation(SDOC-SRS-217, scope=file)
+# @relation(SDOC-SRS-218, scope=file)
 #
 
 RUN: %strictdoc export %S --formats html-single --html-single-libraries cdn --output-dir %T | filecheck %s

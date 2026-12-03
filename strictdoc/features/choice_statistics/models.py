@@ -1,7 +1,7 @@
 """
 Data model of the choice statistics screen.
 
-@relation(SDOC-SRS-218, scope=file)
+@relation(SDOC-SRS-219, scope=file)
 """
 
 from dataclasses import dataclass, field

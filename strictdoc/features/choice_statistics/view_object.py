@@ -1,7 +1,7 @@
 """
 Provide the choice statistics to the feature templates.
 
-@relation(SDOC-SRS-218, scope=file)
+@relation(SDOC-SRS-219, scope=file)
 """
 
 from dataclasses import dataclass
@@ -14,10 +14,10 @@ from strictdoc.core.document_tree import DocumentTree
 from strictdoc.core.document_tree_iterator import DocumentTreeIterator
 from strictdoc.core.project_config import ProjectConfig
 from strictdoc.core.traceability_index import TraceabilityIndex
-from strictdoc.export.html.html_templates import JinjaEnvironment
-from strictdoc.formats.sdoc_source_code.models.link_renderer import LinkRenderer
 from strictdoc.features.choice_statistics.models import ChoiceFieldStatistics
 from strictdoc.helpers.cast import assert_cast
+from strictdoc.html.html_templates import JinjaEnvironment
+from strictdoc.html.renderers.link_renderer import LinkRenderer
 
 # Number of distinct colors for the option segments of the distribution bar.
 # The CSS defines one color per index.

@@ -1,7 +1,7 @@
 """
 Configuration values of the single-file HTML export (html-single).
 
-@relation(SDOC-SRS-217, scope=file)
+@relation(SDOC-SRS-218, scope=file)
 """
 
 from typing import Dict, List, Optional

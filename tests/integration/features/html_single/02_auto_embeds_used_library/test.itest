@@ -2,7 +2,7 @@
 # In the default mode "auto", the single-file export embeds only the
 # libraries that the exported content uses.
 #
-# @relation(SDOC-SRS-217, scope=file)
+# @relation(SDOC-SRS-218, scope=file)
 #
 
 RUN: %strictdoc export %S --formats html-single --output-dir %T | filecheck %s

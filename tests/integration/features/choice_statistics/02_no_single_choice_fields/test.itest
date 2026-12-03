@@ -2,7 +2,7 @@
 # Without a SingleChoice field, the choice statistics screen shows a note
 # instead of a table.
 #
-# @relation(SDOC-SRS-218, scope=file)
+# @relation(SDOC-SRS-219, scope=file)
 #
 
 RUN: %strictdoc export %S --output-dir %T | filecheck %s

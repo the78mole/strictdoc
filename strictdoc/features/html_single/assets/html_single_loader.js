@@ -19,7 +19,7 @@
 // the file, for example for the static editor, and the blob: URLs of the
 // loader.
 //
-// @relation(SDOC-SRS-217, scope=file)
+// @relation(SDOC-SRS-218, scope=file)
 
 (() => {
   'use strict';

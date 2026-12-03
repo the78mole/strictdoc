@@ -7,7 +7,7 @@ loader script. When a reader opens the file, the loader shows each exported
 page in an iframe and resolves the links between pages and assets inside the
 file.
 
-@relation(SDOC-SRS-217, scope=file)
+@relation(SDOC-SRS-218, scope=file)
 """
 
 import base64

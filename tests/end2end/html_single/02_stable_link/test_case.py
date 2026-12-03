@@ -1,7 +1,7 @@
 """
 A stable link <file>.html?a=<UID> opens the page of the node.
 
-@relation(SDOC-SRS-217, scope=file)
+@relation(SDOC-SRS-218, scope=file)
 """
 
 import os
