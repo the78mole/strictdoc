@@ -45,6 +45,10 @@ HTML_SINGLE_START_PAGE = "index.html"
 # traceability to this folder.
 SOURCE_FILES_FOLDER = "_source_files/"
 
+# The static editing feature writes each document's edit data twice. The
+# HTML page loads the .edit.js file. The .edit.json file is for tools.
+STATIC_EDITING_DATA_SUFFIX = ".edit.json"
+
 CHUNK_FILE_PATTERN = re.compile(r"-chunk-\d+\.js$")
 CHUNK_PAYLOAD_PATTERN = re.compile(
     rb"window\.StrictDoc\.chunks\[[^\]]*\] = (.*);\s*$", re.DOTALL
@@ -274,6 +278,8 @@ def _collect_file_paths(
                 os.path.join(folder_, file_name_), html_root
             ).replace(os.sep, "/")
             if file_path == static_folder + HTML_SINGLE_LOADER_FILE_NAME:
+                continue
+            if file_path.endswith(STATIC_EDITING_DATA_SUFFIX):
                 continue
             if (
                 file_path.startswith(SOURCE_FILES_FOLDER)

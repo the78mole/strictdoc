@@ -1,0 +1,19 @@
+#
+# The html-single format packs the edit data of the static editor that the
+# HTML page loads (.edit.js). It leaves out the copy of the edit data for tools
+# (.edit.json).
+#
+# @relation(SDOC-SRS-218, SDOC-SRS-215, scope=file)
+#
+
+RUN: %strictdoc export %S --formats html-single --output-dir %T | filecheck %s
+CHECK: Export completed.
+
+RUN: %check_exists --file "%T/html/07_static_editing_data/input.sdoc.edit.json"
+
+RUN: %cat "%T/html-single/Single_file_test.html" | filecheck %s --check-prefix CHECK-HTML
+CHECK-HTML: <script type="application/json" id="strictdoc-html-single-data">
+CHECK-HTML-SAME: "07_static_editing_data/input.sdoc.edit.js":["
+
+RUN: %cat "%T/html-single/Single_file_test.html" | filecheck %s --check-prefix CHECK-NO-JSON
+CHECK-NO-JSON-NOT: input.sdoc.edit.json
