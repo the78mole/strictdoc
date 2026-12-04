@@ -16,7 +16,8 @@
 //
 // The pages run in iframes with the srcdoc attribute. Such an iframe has the
 // origin of the exported file. The pages can therefore use the IndexedDB of
-// the file and the blob: URLs of the loader.
+// the file, for example for the static editor, and the blob: URLs of the
+// loader.
 //
 // @relation(SDOC-SRS-218, scope=file)
 
