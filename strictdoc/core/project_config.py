@@ -274,6 +274,10 @@ class ProjectConfig:
         # draw.war file of a draw.io release or the folder unpacked from it.
         # Makes the editor local. Cannot be used together with drawio_url.
         drawio_path: Optional[str] = None,
+        # The GitHub repository ("owner/name") to which the static editor
+        # (the STATIC_EDITING feature) submits a review as an issue. Without
+        # it, the static editor only exports the changes as a JSON file.
+        static_editing_github_repository: Optional[str] = None,
         user_plugin: Optional[StrictDocPlugin] = None,
         # Optional custom Python function for defining a node's UID prefix.
         custom_node_prefix_function: Optional[CustomNodePrefixFunction] = None,
@@ -603,6 +607,11 @@ class ProjectConfig:
         # Optional draw.io editor address, an http(s) URL. Validated in
         # validate_and_finalize().
         self.drawio_url: Optional[str] = drawio_url
+
+        # Validated in validate_and_finalize().
+        self.static_editing_github_repository: Optional[str] = (
+            static_editing_github_repository
+        )
 
         self.drawio_editor: str = drawio_editor
 
@@ -1060,6 +1069,21 @@ class ProjectConfig:
                 )
                 raise ValueError(msg)
             self.custom_css_path = custom_css_path
+
+        #
+        # Validate the GitHub repository of the static editor. The browser
+        # inserts the value into the address of the GitHub API.
+        #
+        github_repository = self.static_editing_github_repository
+        if github_repository is not None and (
+            re.fullmatch(r"[A-Za-z0-9-]+/[A-Za-z0-9._-]+", github_repository)
+            is None
+        ):
+            raise ValueError(
+                "config: static_editing_github_repository: "
+                'must have the format "owner/name": '
+                f"{github_repository}."
+            )
 
         #
         # Validate the draw.io editor address.

@@ -6421,11 +6421,21 @@ files to the SDoc source files:
 
     strictdoc apply-changes <path to the project> changes.json [more.json ...]
 
-The ``--dry-run`` option reports the result without writing any file:
+The ``--dry-run`` option reports the result without changing the documents:
 
 .. code-block:: text
 
     strictdoc apply-changes docs/ changes.json --dry-run
+
+The ``--report`` option writes a Markdown list of the changed, new, and deleted
+nodes with their titles, for example for a pull request:
+
+.. code-block:: text
+
+    strictdoc apply-changes docs/ changes.json --report report.md
+
+A changes file with the extension ``.md`` contains the text of a GitHub issue
+that the static editor has submitted.
 
 The command applies the changes on the current state of the documents, which
 can be newer than the exported HTML. For each node, the command reports one
@@ -6477,7 +6487,274 @@ A typical review workflow:
    interface of GitHub or GitLab.
 3. A CI job runs ``apply-changes`` and commits the changed SDoc files.
 4. The changes are reviewed and merged as a pull request or merge request.
+
+On GitHub, a reviewer can submit the changes without a JSON file, see
+[LINK: SECTION-UG-Static-editing-review-issue].
 <<<
+
+[[/SECTION]]
+
+[[SECTION]]
+MID: 70854c06be1545afa82d9d864911eab8
+UID: SECTION-UG-Static-editing-review-issue
+TITLE: Submitting a review to GitHub
+
+[TEXT]
+MID: 8e7c6f5e2194406c863bfca1effda801
+STATEMENT: >>>
+The static editor can submit all local changes as a GitHub issue, without a
+downloaded JSON file. A GitHub Actions workflow then applies the changes and
+opens a pull request.
+
+The ``static_editing_github_repository`` option names the repository. The value
+has the format ``owner/name``:
+
+.. code:: python
+
+    from strictdoc.core.project_config import ProjectConfig
+
+
+    def create_config() -> ProjectConfig:
+        config = ProjectConfig(
+            project_title="My project",
+            project_features=[
+                "STATIC_EDITING"
+            ],
+            static_editing_github_repository="my-name/my-project",
+        )
+        return config
+
+Without this option, the panel of the static editor shows no settings and no
+"Submit review" button. The static editor supports only repositories on
+github.com.
+<<<
+
+[[SECTION]]
+MID: 099bae2ff7bb4d4ead31fbf1365fd38e
+TITLE: Storing a GitHub token
+
+[TEXT]
+MID: a0fccba1ecd7409699548417d77dea02
+STATEMENT: >>>
+Each reviewer needs a personal GitHub token. The "Submit review" button appears
+only after the reviewer has stored a token:
+
+1. Click "Settings" in the panel at the bottom right.
+2. Click "Create a token". GitHub opens the form for a new fine-grained token.
+   The form already contains the permission "Issues: Read and write".
+3. Select "Only select repositories" and the repository of the project. Create
+   and copy the token.
+4. Paste the token into the settings and click "Save token".
+
+"Remove token" in the settings deletes the token from the browser. The button
+"Submit review" then disappears.
+
+A fine-grained token works for the owner of the repository and for the members
+of the organization that owns the repository. An outside collaborator needs a
+classic token. A classic token gives access to all repositories of its owner.
+
+.. warning::
+
+    The browser stores the token unencrypted in its localStorage. Every page
+    with the same origin can read the token. For example, all GitHub Pages of
+    one owner share the origin ``https://<owner>.github.io``. Limit the token
+    to one repository and to the "Issues" permission, and let it expire.
+<<<
+
+[[/SECTION]]
+
+[[SECTION]]
+MID: 70ffc5955dd94724a1e9a958321ed3cf
+TITLE: Submitting the changes
+
+[TEXT]
+MID: 52046c1f0ff8469eb67bdda29396dae3
+STATEMENT: >>>
+"Submit review" creates an issue with the title "Requirement review". The issue
+lists the UIDs and titles of the changed, new, and deleted nodes. A collapsed
+block below the list contains the changes as JSON.
+
+The panel then shows a link to the issue. The button stays disabled until the
+local changes differ from the submitted changes.
+
+The browser keeps the local changes after the submission. Each submission
+contains all local changes of the project. Click "Discard all" before you start
+the next review. Otherwise, the next issue contains the old changes again.
+
+An issue can contain about 65000 characters. The static editor compresses the
+JSON if a review is longer. If the compressed review is still too long, the
+panel shows an error. In this case, export the changes as JSON.
+<<<
+
+[[/SECTION]]
+
+[[SECTION]]
+MID: 8c2314c0277f4767a9d83f35d30a806a
+TITLE: Setting up the GitHub Actions workflow
+
+[TEXT]
+MID: 96a065f3062e442d96522cb98447c35e
+STATEMENT: >>>
+The workflow below applies a submitted review and opens a pull request. The
+description of the pull request lists the changed, new, and deleted nodes with
+their titles.
+
+To set up the workflow:
+
+1. Enable the issues in the settings of the repository.
+2. Open "Settings", "Actions", "General" in the repository. Select "Allow
+   GitHub Actions to create and approve pull requests".
+3. Create the label ``apply-review``.
+4. Commit the workflow as ``.github/workflows/requirement_review.yml`` to the
+   default branch. GitHub ignores an ``issues`` workflow on other branches.
+
+.. code-block:: yaml
+
+    name: Requirement review
+
+    on:
+      issues:
+        types: [opened, labeled]
+
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+
+    concurrency:
+      group: requirement-review-${{ github.event.issue.number }}
+
+    env:
+      # The path to the StrictDoc project in the repository.
+      STRICTDOC_INPUT: "."
+      GH_TOKEN: ${{ secrets.STRICTDOC_REVIEW_TOKEN || github.token }}
+      GH_REPO: ${{ github.repository }}
+      ISSUE: ${{ github.event.issue.number }}
+      BASE: ${{ github.event.repository.default_branch }}
+      BRANCH: requirement-review/issue-${{ github.event.issue.number }}
+
+    jobs:
+      apply-review:
+        if: >-
+          contains(github.event.issue.body,
+          '<!-- strictdoc-static-editing-changes -->') &&
+          (github.event.action == 'opened' ||
+          github.event.label.name == 'apply-review')
+        runs-on: ubuntu-latest
+        steps:
+          # The sender has created the issue or added the label.
+          - name: Check the permission of the sender
+            id: check
+            env:
+              SENDER: ${{ github.event.sender.login }}
+            run: |
+              if ! permission=$(gh api --jq .permission \
+                  "repos/$GH_REPO/collaborators/$SENDER/permission"); then
+                permission=none
+              fi
+              case "$permission" in
+                admin|write) ;;
+                *)
+                  gh issue comment "$ISSUE" --body "A person with write \
+              access must check this review and add the label \
+              \`apply-review\` to apply it."
+                  exit 0
+                  ;;
+              esac
+              url=$(gh pr list --head "$BRANCH" --state open \
+                --json url --jq '.[].url')
+              if [ -n "$url" ]; then
+                gh issue comment "$ISSUE" \
+                  --body "The pull request exists already: $url"
+                exit 0
+              fi
+              echo "apply=true" >> "$GITHUB_OUTPUT"
+
+          - uses: actions/checkout@v4
+            if: steps.check.outputs.apply == 'true'
+            with:
+              ref: ${{ github.event.repository.default_branch }}
+              token: ${{ secrets.STRICTDOC_REVIEW_TOKEN || github.token }}
+
+          - uses: actions/setup-python@v5
+            if: steps.check.outputs.apply == 'true'
+            with:
+              python-version: "3.12"
+
+          - name: Install StrictDoc
+            if: steps.check.outputs.apply == 'true'
+            run: pip install strictdoc
+
+          - name: Apply the review and open the pull request
+            if: steps.check.outputs.apply == 'true'
+            env:
+              RUN_URL: "${{ github.server_url }}/${{ github.repository }}\
+                /actions/runs/${{ github.run_id }}"
+            run: |
+              review="$RUNNER_TEMP/review.md"
+              report="$RUNNER_TEMP/report.md"
+              body="$RUNNER_TEMP/body.md"
+              jq -r .issue.body "$GITHUB_EVENT_PATH" > "$review"
+
+              complete=true
+              strictdoc apply-changes "$STRICTDOC_INPUT" "$review" \
+                --report "$report" || complete=false
+              if [ ! -f "$report" ]; then
+                gh issue comment "$ISSUE" \
+                  --body "StrictDoc cannot apply the review: $RUN_URL"
+                exit 1
+              fi
+
+              if git diff --quiet; then
+                { echo "The review changes no document."
+                  echo; cat "$report"; } > "$body"
+                gh issue comment "$ISSUE" --body-file "$body"
+                exit 0
+              fi
+
+              git config user.name "github-actions[bot]"
+              git config user.email \
+                "41898282+github-actions[bot]@users.noreply.github.com"
+              git switch -c "$BRANCH"
+              git commit -am "Apply the requirement review #$ISSUE"
+              git push --force origin "$BRANCH"
+
+              # An incomplete review keeps its issue open.
+              if [ "$complete" = true ]; then
+                echo "Closes #$ISSUE" > "$body"
+              else
+                echo "Part of #$ISSUE. Some changes were not applied." > "$body"
+              fi
+              { echo; cat "$report"; } >> "$body"
+              if ! url=$(gh pr create --base "$BASE" --head "$BRANCH" \
+                  --title "Requirement review (#$ISSUE)" \
+                  --body-file "$body"); then
+                gh issue comment "$ISSUE" \
+                  --body "GitHub has not created the pull request: $RUN_URL"
+                exit 1
+              fi
+              if [ "$complete" = false ]; then
+                { echo "Some changes were not applied. Pull request: $url"
+                  echo; cat "$report"; } > "$body"
+                gh issue comment "$ISSUE" --body-file "$body"
+              fi
+
+Anyone who can read a public repository can also create an issue. The workflow
+therefore applies a review at once only if its author has write access to the
+repository. For all other authors, a person with write access checks the issue
+and adds the label ``apply-review``.
+
+If StrictDoc cannot apply all changes, the pull request contains the remaining
+changes. The workflow then reports the conflicts in the issue and in the pull
+request. The issue stays open after the merge.
+
+Other workflows, for example tests, wait for an approval on this pull request.
+A person with write access starts them with "Approve workflows to run". To start
+them without an approval, store a token with write access to contents, issues,
+and pull requests as the secret ``STRICTDOC_REVIEW_TOKEN``.
+<<<
+
+[[/SECTION]]
 
 [[/SECTION]]
 

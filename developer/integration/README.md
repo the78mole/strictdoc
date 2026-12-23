@@ -20,6 +20,10 @@ which the upstream PRs leave out:
 The html-single exporter leaves out the `.edit.json` files of the static
 editor. Only this branch contains this change.
 
+The submission of a review as a GitHub issue (`SDOC-SRS-220`,
+`SDOC-SRS-221`) also exists only on this branch. Move its commit to
+`feature/static-editing` after upstream has merged PR #3384.
+
 The branch is not for upstream. Do not open a pull request from it.
 
 ## Refresh the branch

@@ -68,8 +68,12 @@ sdoc-static-editing-panel {
   z-index: 100;
 
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: calc(var(--base-rhythm) * 2);
+  max-width: calc(100vw - var(--base-rhythm) * 6);
+  box-sizing: border-box;
 
   padding: var(--base-rhythm) calc(var(--base-rhythm) * 2);
   border: 1px solid var(--color-border);
@@ -80,6 +84,7 @@ sdoc-static-editing-panel {
 
 sdoc-static-editing-panel-changes {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: calc(var(--base-rhythm) * 2);
 }
@@ -265,4 +270,36 @@ sdoc-static-editing-autocomplete-option[aria-selected="true"] {
 sdoc-static-editing-autocomplete-option mark {
   background: none;
   color: var(--color-action);
+}
+
+sdoc-static-editing-settings {
+  display: block;
+  flex: 1 0 100%;
+  padding-top: var(--base-rhythm);
+  border-top: 1px solid var(--color-border);
+}
+
+sdoc-static-editing-settings form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--base-rhythm);
+}
+
+sdoc-static-editing-settings p {
+  /* The text wraps instead of widening the panel. */
+  width: 0;
+  min-width: 100%;
+  margin: var(--base-rhythm) 0 0;
+  font-size: .85em;
+  color: var(--color-fg-secondary);
+}
+
+sdoc-static-editing-submission-error {
+  color: var(--color-danger, #c00);
+}
+
+sdoc-static-editing-panel a {
+  color: var(--color-action);
+  text-decoration: underline;
 }

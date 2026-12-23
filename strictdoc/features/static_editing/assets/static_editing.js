@@ -15,6 +15,8 @@
 // - The panel at the bottom of the page exports all stored changes of the
 //   project as one JSON file. A StrictDoc command applies the JSON file to the
 //   SDoc source files.
+// - If the project configuration names a GitHub repository, a user with a
+//   GitHub token can submit all stored changes as a GitHub issue instead.
 //
 // @relation(SDOC-SRS-216, scope=file)
 
@@ -892,6 +894,7 @@
       document_path: DATA.document.path,
       node: { uid: node.uid, mid: node.mid },
       node_type: node.node_type,
+      node_title: originalNodeTitle(node),
       base_hash: node.content_hash,
       fields: changedFields,
       relations: changedRelations,
@@ -918,6 +921,7 @@
       document_path: DATA.document.path,
       node: { uid: node.uid, mid: node.mid },
       node_type: node.node_type,
+      node_title: originalNodeTitle(node),
       base_hash: node.content_hash,
       previous_change: previous,
       created_at: now,
@@ -1547,6 +1551,359 @@
     });
   }
 
+  //
+  // The review submission. The static editor submits all stored changes as
+  // one GitHub issue. A GitHub Actions workflow of the repository applies the
+  // changes of the issue and opens a pull request.
+  //
+  // The submission is available only if the project configuration names a
+  // GitHub repository and the user has stored a GitHub token.
+  //
+  // @relation(SDOC-SRS-220, scope=range_start)
+
+  const GITHUB_REPOSITORY = DATA.github_repository || null;
+  const REVIEW_ISSUE_TITLE = 'Requirement review';
+  const REVIEW_ISSUE_MARKER = '<!-- strictdoc-static-editing-changes -->';
+
+  // GitHub accepts up to 65536 characters in the text of an issue.
+  const MAX_ISSUE_LENGTH = 65000;
+  const MAX_LISTED_NODES = 100;
+  const MAX_LISTED_LABEL_LENGTH = 150;
+
+  // The browser shares the localStorage between all pages of an origin, for
+  // example between all GitHub Pages of one owner. The keys contain the
+  // repository, so that each project has its own token.
+  const tokenStorageKey = `strictdoc-static-editing-github-token-${GITHUB_REPOSITORY}`;
+  const submissionStorageKey = `strictdoc-static-editing-submission-${GITHUB_REPOSITORY}-${projectHash()}`;
+
+  // The fallback for a browser without localStorage: the values are lost when
+  // the page reloads.
+  const memoryValues = new Map();
+
+  function readStoredValue(key) {
+    try {
+      return window.localStorage.getItem(key) || memoryValues.get(key) || '';
+    } catch (error) {
+      return memoryValues.get(key) || '';
+    }
+  }
+
+  function writeStoredValue(key, value) {
+    memoryValues.set(key, value);
+    try {
+      if (value.length > 0) window.localStorage.setItem(key, value);
+      else window.localStorage.removeItem(key);
+    } catch (error) {
+      // The value stays in memory only.
+    }
+  }
+
+  let isSubmitting = false;
+  let submissionError = null;
+  let isSettingsOpen = false;
+
+  // Identifies the state of the changes, so that the user cannot submit the
+  // same changes twice.
+  function changesFingerprint(changes) {
+    return changes
+      .map((change_) => `${change_.key}@${change_.updated_at}`)
+      .sort()
+      .join('\n');
+  }
+
+  // The last submission if it contains exactly the given changes, or null.
+  function submissionOfChanges(changes) {
+    try {
+      const submission = JSON.parse(readStoredValue(submissionStorageKey) || 'null');
+      if (submission && submission.fingerprint === changesFingerprint(changes)) return submission;
+    } catch (error) {
+      // An unreadable value counts as no submission.
+    }
+    return null;
+  }
+
+  function originalNodeTitle(node) {
+    const field = (node.fields || []).find((field_) => field_.name === 'TITLE');
+    return field ? field.value : '';
+  }
+
+  function changedNodeLabel(change) {
+    let title = '';
+    let identifier = '';
+    if (change.op === 'create_node') {
+      identifier = newNodeValue(change, UID_FIELD);
+      title = newNodeValue(change, 'TITLE');
+    } else {
+      identifier = change.node.uid || `MID ${change.node.mid}`;
+      const titleChange = (change.fields || []).find((field_) => field_.name === 'TITLE');
+      const projectEntry = (DATA.project_uids || []).find((entry_) => entry_.uid === change.node.uid);
+      title =
+        (titleChange && titleChange.new_value) || change.node_title || (projectEntry && projectEntry.title) || '';
+    }
+    title = title.trim().split('\n')[0];
+    return title.length > 0 ? `${identifier}: ${title}` : identifier;
+  }
+
+  // A code span keeps GitHub from processing a mention or Markdown in a title.
+  function codeSpan(text) {
+    let shortText = text.replace(/\s+/g, ' ').replace(/`/g, "'");
+    if (shortText.length > MAX_LISTED_LABEL_LENGTH) shortText = `${shortText.slice(0, MAX_LISTED_LABEL_LENGTH - 1)}…`;
+    return `\`${shortText}\``;
+  }
+
+  function reviewSummary(changes) {
+    const lines = [];
+    [
+      ['Changed', 'update_node'],
+      ['New', 'create_node'],
+      ['Deleted', 'delete_node'],
+    ].forEach(([heading_, operation_]) => {
+      const labels = changes.filter((change_) => change_.op === operation_).map(changedNodeLabel);
+      if (labels.length === 0) return;
+      lines.push(`### ${heading_}`, '');
+      labels.slice(0, MAX_LISTED_NODES).forEach((label_) => lines.push(`- ${codeSpan(label_)}`));
+      if (labels.length > MAX_LISTED_NODES) lines.push(`- and ${labels.length - MAX_LISTED_NODES} more`);
+      lines.push('');
+    });
+    return lines.join('\n');
+  }
+
+  function compressToBase64(text) {
+    const stream = new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'));
+    return new Response(stream).arrayBuffer().then((buffer) => {
+      const bytes = new Uint8Array(buffer);
+      let binary = '';
+      // String.fromCharCode() accepts a limited number of arguments.
+      for (let offset = 0; offset < bytes.length; offset += 8192) {
+        binary += String.fromCharCode(...bytes.subarray(offset, offset + 8192));
+      }
+      return btoa(binary);
+    });
+  }
+
+  // The issue contains the changes as plain JSON. A review that is too long
+  // for this contains the compressed JSON instead.
+  function buildReviewIssue(changes) {
+    const buildBody = (encoding, content) =>
+      [
+        reviewSummary(changes),
+        REVIEW_ISSUE_MARKER,
+        '<details><summary>Changes for StrictDoc</summary>',
+        '',
+        `\`\`\`${encoding}`,
+        content,
+        '```',
+        '',
+        '</details>',
+        '',
+      ].join('\n');
+
+    const changesExport = buildExport(changes);
+    const body = buildBody('json', JSON.stringify(changesExport, null, 2));
+    if (body.length <= MAX_ISSUE_LENGTH) return Promise.resolve({ title: REVIEW_ISSUE_TITLE, body });
+    if (typeof CompressionStream === 'undefined') {
+      return Promise.reject(
+        new Error('The review is too large for this browser. Update the browser, or export the changes as JSON.'),
+      );
+    }
+    return compressToBase64(JSON.stringify(changesExport)).then((content) => {
+      const compressedBody = buildBody('gzip-base64', content);
+      if (compressedBody.length > MAX_ISSUE_LENGTH) {
+        throw new Error('The review is too large for a GitHub issue. Export the changes as JSON instead.');
+      }
+      return { title: REVIEW_ISSUE_TITLE, body: compressedBody };
+    });
+  }
+
+  function submissionErrorMessage(status) {
+    if (status === 401) return 'GitHub does not accept the token. It is wrong or has expired. Check the settings.';
+    if (status === 403 || status === 404) {
+      return `The token has no permission to create issues in ${GITHUB_REPOSITORY}, or GitHub limits the requests.`;
+    }
+    if (status === 410) return `Issues are disabled in ${GITHUB_REPOSITORY}.`;
+    return `GitHub has not created the issue (HTTP status ${status}).`;
+  }
+
+  function createGitHubIssue(issue) {
+    return window
+      .fetch(`https://api.github.com/repos/${GITHUB_REPOSITORY}/issues`, {
+        method: 'POST',
+        headers: {
+          Accept: 'application/vnd.github+json',
+          Authorization: `Bearer ${readStoredValue(tokenStorageKey)}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(issue),
+      })
+      .catch(() => {
+        throw new Error('GitHub is not reachable. Check the network connection.');
+      })
+      .then((response) => {
+        if (response.status !== 201) throw new Error(submissionErrorMessage(response.status));
+        return response.json();
+      });
+  }
+
+  function submitReview() {
+    if (isSubmitting) return Promise.resolve();
+    if (isFormOpen()) {
+      submissionError = 'Save or cancel the open form first.';
+      return renderPanel();
+    }
+    isSubmitting = true;
+    submissionError = null;
+    return renderPanel()
+      .then(() => store.getAll())
+      .then((changes) =>
+        buildReviewIssue(changes)
+          .then(createGitHubIssue)
+          .then((issue) =>
+            writeStoredValue(
+              submissionStorageKey,
+              JSON.stringify({ fingerprint: changesFingerprint(changes), number: Number(issue.number) }),
+            ),
+          ),
+      )
+      .catch((error) => {
+        submissionError = error.message;
+      })
+      .then(() => {
+        isSubmitting = false;
+        return renderPanel();
+      });
+  }
+
+  // The submit button and the result of the last submission. Without a token,
+  // the panel shows neither.
+  function createSubmission(changes) {
+    if (GITHUB_REPOSITORY === null || readStoredValue(tokenStorageKey).length === 0) return [];
+    const submission = submissionOfChanges(changes);
+    const submitButton = createButton(
+      'static-editing-submit-action',
+      isSubmitting ? 'Submitting…' : 'Submit review',
+      submission === null
+        ? `Create an issue in ${GITHUB_REPOSITORY}`
+        : `The issue #${submission.number} contains these changes already`,
+    );
+    submitButton.disabled = isSubmitting || submission !== null;
+    submitButton.classList.toggle('action_button--disabled', submitButton.disabled);
+    submitButton.addEventListener('click', submitReview);
+
+    const elements = [submitButton];
+    if (submissionError !== null) {
+      elements.push(
+        createElement(
+          'sdoc-static-editing-submission-error',
+          { role: 'alert', 'data-testid': 'static-editing-submission-error' },
+          [submissionError],
+        ),
+      );
+    } else if (submission !== null) {
+      elements.push(
+        createElement('span', { role: 'status', 'data-testid': 'static-editing-submission' }, [
+          'Submitted as ',
+          createElement(
+            'a',
+            {
+              href: `https://github.com/${GITHUB_REPOSITORY}/issues/${submission.number}`,
+              target: '_blank',
+              rel: 'noopener noreferrer',
+            },
+            [`issue #${submission.number}`],
+          ),
+        ]),
+      );
+    }
+    return elements;
+  }
+
+  // The GitHub page for a new token with the required permission filled in.
+  function createTokenUrl() {
+    const url = new URL('https://github.com/settings/personal-access-tokens/new');
+    url.searchParams.set('name', 'StrictDoc requirement review');
+    url.searchParams.set('description', `Submit requirement reviews to ${GITHUB_REPOSITORY}`);
+    url.searchParams.set('target_name', GITHUB_REPOSITORY.split('/')[0]);
+    url.searchParams.set('expires_in', '90');
+    url.searchParams.set('issues', 'write');
+    return url.href;
+  }
+
+  // The settings never show the stored token again.
+  function renderSettings(settings) {
+    settings.hidden = !isSettingsOpen;
+    const hasToken = readStoredValue(tokenStorageKey).length > 0;
+    const tokenInput = createElement('input', {
+      type: 'password',
+      autocomplete: 'off',
+      spellcheck: 'false',
+      placeholder: hasToken ? 'A token is stored' : 'github_pat_…',
+      'aria-label': 'GitHub token',
+      'data-testid': 'static-editing-token',
+    });
+    const saveButton = createElement(
+      'button',
+      { type: 'submit', class: 'action_button', 'data-testid': 'static-editing-token-save-action' },
+      ['Save token'],
+    );
+    const form = createElement('form', {}, [
+      createElement('label', {}, ['GitHub token: ', tokenInput]),
+      saveButton,
+    ]);
+    const saveToken = (token) => {
+      writeStoredValue(tokenStorageKey, token);
+      submissionError = null;
+      isSettingsOpen = false;
+      renderSettings(settings);
+      renderPanel();
+    };
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const token = tokenInput.value.trim();
+      if (token.length > 0) saveToken(token);
+    });
+    if (hasToken) {
+      const removeButton = createButton('static-editing-token-remove-action', 'Remove token');
+      removeButton.addEventListener('click', () => saveToken(''));
+      form.append(removeButton);
+    }
+    settings.replaceChildren(
+      form,
+      createElement('p', {}, [
+        `The token lets this page create issues in ${GITHUB_REPOSITORY}. `,
+        createElement(
+          'a',
+          {
+            href: createTokenUrl(),
+            target: '_blank',
+            rel: 'noopener noreferrer',
+            'data-testid': 'static-editing-token-link',
+          },
+          ['Create a token'],
+        ),
+        ' for this repository only, with the permission "Issues: Read and write". ' +
+          'This browser stores the token. Other pages of the same web address can read it.',
+      ]),
+    );
+  }
+
+  // The settings button and the settings, a row of their own in the panel.
+  function createSettings() {
+    if (GITHUB_REPOSITORY === null) return [];
+    const settings = createElement('sdoc-static-editing-settings', {
+      'data-testid': 'static-editing-settings',
+    });
+    const settingsButton = createButton('static-editing-settings-action', 'Settings');
+    settingsButton.addEventListener('click', () => {
+      isSettingsOpen = !isSettingsOpen;
+      renderSettings(settings);
+      if (isSettingsOpen) settings.querySelector('input').focus();
+    });
+    renderSettings(settings);
+    return [settingsButton, settings];
+  }
+
+  // @relation(SDOC-SRS-220, scope=range_end)
+
   let authorInput = null;
   let panelChanges = null;
 
@@ -1564,7 +1921,7 @@
     panel.append(createElement('label', {}, ['Name: ', authorInput]));
 
     panelChanges = createElement('sdoc-static-editing-panel-changes');
-    panel.append(panelChanges);
+    panel.append(panelChanges, ...createSettings());
     document.body.append(panel);
   }
 
@@ -1623,6 +1980,7 @@
       panelChanges.append(
         createElement('sdoc-static-editing-panel-count', { 'data-testid': 'static-editing-change-count' }, [countText]),
         ...createNavigation(),
+        ...createSubmission(changes),
         exportButton,
         discardButton,
         discardConfirm,
@@ -1786,5 +2144,6 @@
     getExport: () => store.getAll().then(buildExport),
     getChangeCount: () => allChanges.length,
     getExportFileName: exportFileName,
+    getReviewIssue: () => store.getAll().then(buildReviewIssue),
   };
 })();

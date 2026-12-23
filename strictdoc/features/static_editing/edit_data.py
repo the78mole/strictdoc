@@ -170,6 +170,7 @@ def build_document_edit_data(
         Dict[str, List[Tuple[SDocNode, Reference]]]
     ] = None,
     project_uids: Optional[List[Dict[str, str]]] = None,
+    github_repository: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
     Build the static editing data of a document.
@@ -180,6 +181,8 @@ def build_document_edit_data(
     collect_incoming_relations(). project_uids is the result of
     collect_project_uids(), the choices of the UID autocompletion. These
     values are computed once for all documents of an export.
+    github_repository is the "owner/name" of the repository to which the
+    static editor submits a review, or None.
     """
     if incoming_relations is None:
         incoming_relations = collect_incoming_relations(traceability_index)
@@ -219,6 +222,7 @@ def build_document_edit_data(
             ],
         },
         "nodes": nodes_data,
+        "github_repository": github_repository,
         "next_uid_numbers": next_uid_numbers
         if next_uid_numbers is not None
         else {},
@@ -241,16 +245,23 @@ def collect_project_uids(
     for node_ in iterate_project_nodes(traceability_index):
         if node_.reserved_uid is None:
             continue
-        title_fields = node_.ordered_fields_lookup.get(
-            RequirementFieldName.TITLE, []
+        project_uids.append(
+            {"uid": node_.reserved_uid, "title": get_node_title(node_)}
         )
-        title = (
-            title_fields[0].get_text_value().strip().split("\n")[0]
-            if len(title_fields) > 0
-            else ""
-        )
-        project_uids.append({"uid": node_.reserved_uid, "title": title})
     return project_uids
+
+
+def get_node_title(node: SDocNode) -> str:
+    """
+    Return the first line of the TITLE field, or an empty string if the node
+    has no title.
+    """
+    title_fields = node.ordered_fields_lookup.get(
+        RequirementFieldName.TITLE, []
+    )
+    if len(title_fields) == 0:
+        return ""
+    return title_fields[0].get_text_value().strip().split("\n")[0]
 
 
 def compute_next_uid_numbers(

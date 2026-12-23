@@ -46,6 +46,11 @@ class Test(E2ECase):
                 '[data-testid="static-editing-change-count"]'
             )
 
+            # The project configuration names no GitHub repository.
+            self.assert_element_not_present(
+                '[data-testid="static-editing-settings-action"]'
+            )
+
             # Edit the STATEMENT and save the change.
             self.hover('[data-testid="node-requirement"]')
             self.click(f"{SELECTOR_EDIT_ACTION}:not(.action_button--disabled)")
