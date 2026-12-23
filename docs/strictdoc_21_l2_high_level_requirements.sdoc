@@ -931,6 +931,53 @@ RELATIONS:
   VALUE: SDOC-SSS-30
 
 [REQUIREMENT]
+MID: 4522179a7c794e5e8d126b8efd4c688a
+UID: SDOC-SRS-220
+STATUS: Active
+TITLE: Submit the changes of the static editor to GitHub
+STATEMENT: >>>
+Where the project configuration names a GitHub repository, the static editor
+shall let the user store and remove a GitHub token in the browser.
+
+While a GitHub token is stored, the static editor shall provide an action that
+submits all stored changes of the project as one GitHub issue.
+
+The issue shall contain the changes in a machine-readable form. The issue shall
+list the changed, new, and deleted nodes with their titles.
+
+If GitHub does not create the issue, then the static editor shall report the
+reason and keep the stored changes.
+<<<
+RATIONALE: >>>
+A reviewer submits a review with one click. The reviewer does not need to
+download a JSON file and upload it to the repository.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SDOC-SSS-30
+
+[REQUIREMENT]
+MID: 20394db2924241f99fd7cd65a91966d5
+UID: SDOC-SRS-221
+STATUS: Active
+TITLE: Apply a review from a GitHub issue
+STATEMENT: >>>
+The command that applies the changes of the static editor shall accept the text
+of a GitHub issue that the static editor has submitted.
+
+The command shall provide an option that writes a report. The report shall list
+the changed, new, and deleted nodes with their titles, and the changes that the
+command has not applied.
+<<<
+RATIONALE: >>>
+A CI job turns a submitted review into a pull request. The report is the
+description of the pull request.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SDOC-SSS-30
+
+[REQUIREMENT]
 MID: fb008e0e8f1e421a9b313bb38dd6e453
 UID: SDOC-SRS-218
 STATUS: Active

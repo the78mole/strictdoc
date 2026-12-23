@@ -20,7 +20,10 @@ class StaticEditingFeature(Feature):
             export_static_editing_data,
         )
 
-        export_static_editing_data(context.traceability_index)
+        export_static_editing_data(
+            context.traceability_index,
+            context.project_config.static_editing_github_repository,
+        )
 
     @staticmethod
     def supports_server() -> bool:

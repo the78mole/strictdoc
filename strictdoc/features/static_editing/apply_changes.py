@@ -34,6 +34,7 @@ from strictdoc.features.static_editing.edit_data import (
     compute_node_content_hash,
     get_node_not_deletable_reason,
     get_node_not_editable_reason,
+    get_node_title,
     get_relation_value,
     iterate_project_nodes,
 )
@@ -87,6 +88,9 @@ class ChangeResult:
     node_label: str
     status: ChangeStatus
     messages: List[str] = field(default_factory=list)
+    operation: Optional[str] = None
+    # The title of the node after the change.
+    node_title: Optional[str] = None
 
 
 class _ChangeRejected(Exception):
@@ -107,9 +111,20 @@ class _FieldInstance:
 
 
 def load_changes_file(path_to_changes_file: str) -> List[Dict[str, Any]]:
+    """
+    Load the changes from a JSON file, or from a Markdown file (.md) with the
+    text of a review issue.
+    """
     try:
         with open(path_to_changes_file, encoding="utf8") as changes_file:
-            changes_data = json.load(changes_file)
+            changes_text = changes_file.read()
+        if path_to_changes_file.endswith(".md"):
+            from strictdoc.features.static_editing.review_issue import (  # noqa: PLC0415
+                extract_changes_from_review_issue,
+            )
+
+            changes_text = extract_changes_from_review_issue(changes_text)
+        changes_data = json.loads(changes_text)
     except OSError as exception_:
         raise ChangesFileError(
             f"Cannot read the changes file: {path_to_changes_file}: "
@@ -170,6 +185,7 @@ class ChangeApplier:
                     ChangeStatus.ERROR, "The change is not a JSON object."
                 )
             operation = change.get("op")
+            result.operation = operation
             if operation == OPERATION_UPDATE_NODE:
                 node = self._update_node(change, result)
             elif operation == OPERATION_CREATE_NODE:
@@ -185,6 +201,8 @@ class ChangeApplier:
             result.messages.append(rejection_.message)
             return result
 
+        if node is not None:
+            result.node_title = get_node_title(node)
         if result.status != ChangeStatus.APPLIED:
             return result
 

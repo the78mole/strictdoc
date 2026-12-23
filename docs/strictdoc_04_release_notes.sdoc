@@ -68,6 +68,10 @@ a MID in the source file are editable. The new ``apply-changes`` command writes
 the JSON file to the SDoc source files and reports conflicts. ``ALL_FEATURES``
 does not activate this feature. See [LINK: SECTION-UG-Static-editing].
 
+The static editor can also submit the changes as a GitHub issue if a reader has
+stored a GitHub token. A GitHub Actions workflow applies the changes and opens
+a pull request. See [LINK: SECTION-UG-Static-editing-review-issue].
+
 2\) New export format ``html-single``: StrictDoc packs the static HTML export
 into one HTML file that a browser opens from the local file system. The file
 contains the pages, the navigation and the search. Mermaid, MathJax and

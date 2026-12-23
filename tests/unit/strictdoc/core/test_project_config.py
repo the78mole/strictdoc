@@ -423,6 +423,7 @@ def create_config():
         path_to_config=str(path_to_config)
     )
     project_config.input_paths = [str(tmp_path)]
+    project_config.input_paths = [str(tmp_path)]
     project_config.validate_and_finalize()
 
     assert ".conda-envs" in project_config.exclude_doc_paths
@@ -503,3 +504,28 @@ def test_91_relevant_source_nodes_entry_with_source_nodes():
             project_config.get_relevant_source_nodes_entry("tests/file.c")
             is None
         )
+
+
+def test_90_static_editing_github_repository(tmp_path):
+    project_config = ProjectConfig(
+        static_editing_github_repository="my-name/my.project"
+    )
+    project_config.input_paths = [str(tmp_path)]
+    project_config.validate_and_finalize()
+    assert (
+        project_config.static_editing_github_repository == "my-name/my.project"
+    )
+
+    for invalid_value_ in (
+        "my-project",
+        "https://github.com/my-name/my-project",
+        "my-name/my-project/../other",
+    ):
+        project_config = ProjectConfig(
+            static_editing_github_repository=invalid_value_
+        )
+        project_config.input_paths = [str(tmp_path)]
+        with pytest.raises(
+            ValueError, match="static_editing_github_repository"
+        ):
+            project_config.validate_and_finalize()
