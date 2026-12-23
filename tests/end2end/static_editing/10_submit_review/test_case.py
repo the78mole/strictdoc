@@ -148,6 +148,40 @@ class Test(E2ECase):
             self.assert_text("Submitted as issue #12", SELECTOR_SUBMISSION)
             assert not self.find_element(SELECTOR_SUBMIT).is_enabled()
 
+            # Another tab has submitted the changes or removed the token, but
+            # this tab still shows an enabled button.
+            submission_key = self.execute_script(
+                "return Object.keys(localStorage).find((key) =>"
+                " key.startsWith('strictdoc-static-editing-submission-'));"
+            )
+            submission = self.get_local_storage_item(submission_key)
+            self.remove_local_storage_item(submission_key)
+            self.refresh()
+            self.assert_element(f"{SELECTOR_SUBMIT}:not([disabled])")
+            self.answer_github_requests(201, {"number": 99})
+            self.set_local_storage_item(submission_key, submission)
+            self.click(SELECTOR_SUBMIT)
+            self.assert_text("Submitted as issue #12", SELECTOR_SUBMISSION)
+            assert self.get_github_requests() == []
+
+            token_key = (
+                "strictdoc-static-editing-github-token-"
+                "example-owner/example-project"
+            )
+            self.remove_local_storage_item(submission_key)
+            self.refresh()
+            self.click(SELECTOR_SETTINGS)
+            self.type(SELECTOR_TOKEN, "test-token")
+            self.click('[data-testid="static-editing-token-save-action"]')
+            self.assert_element(f"{SELECTOR_SUBMIT}:not([disabled])")
+            self.answer_github_requests(201, {"number": 99})
+            self.remove_local_storage_item(token_key)
+            self.click(SELECTOR_SUBMIT)
+            self.assert_element_not_present(SELECTOR_SUBMIT)
+            assert self.get_github_requests() == []
+            self.set_local_storage_item(token_key, "test-token")
+            self.refresh()
+
             # A long review is compressed. The test sets the hidden input of the
             # field, because typing the text takes too long.
             self.hover('[data-testid="node-requirement"]')
