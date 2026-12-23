@@ -33,9 +33,11 @@ REVIEW_ISSUE_MARKER = "<!-- strictdoc-static-editing-changes -->"
 # Protects the command against a small issue that decompresses to a huge text.
 MAX_DECOMPRESSED_SIZE = 50 * 1024 * 1024
 
-# A pull request description has a size limit, so the report shortens long
-# lists and long values.
+# GitHub accepts up to 65536 characters in the description of a pull request.
+# The report has up to five sections. The limits leave space for the text that
+# the workflow adds.
 MAX_REPORT_ENTRIES = 100
+MAX_REPORT_SECTION_LENGTH = 12000
 MAX_REPORT_VALUE_LENGTH = 150
 
 _CHANGES_BLOCK_PATTERN = re.compile(
@@ -131,17 +133,24 @@ def create_review_report(results: List[ChangeResult]) -> str:
         if len(section_results_) == 0:
             continue
         lines.extend([f"### {heading_}", ""])
+        section_length = 0
+        listed_entries = 0
         for result_ in section_results_[:MAX_REPORT_ENTRIES]:
             label = result_.node_label.removeprefix("new node ")
             if result_.node_title is not None and len(result_.node_title) > 0:
                 label += f": {result_.node_title}"
-            lines.append(f"- {_code_span(label)}")
+            entry_lines = [f"- {_code_span(label)}"]
             if result_.status in (ChangeStatus.CONFLICT, ChangeStatus.ERROR):
-                lines.extend(
+                entry_lines.extend(
                     f"  - {result_.status.value}: {_code_span(message_)}"
                     for message_ in result_.messages
                 )
-        remaining = len(section_results_) - MAX_REPORT_ENTRIES
+            section_length += sum(len(line_) + 1 for line_ in entry_lines)
+            if section_length > MAX_REPORT_SECTION_LENGTH:
+                break
+            lines.extend(entry_lines)
+            listed_entries += 1
+        remaining = len(section_results_) - listed_entries
         if remaining > 0:
             lines.append(f"- and {remaining} more")
         lines.append("")

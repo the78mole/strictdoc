@@ -1577,24 +1577,27 @@
   const submissionStorageKey = `strictdoc-static-editing-submission-${GITHUB_REPOSITORY}-${projectHash()}`;
 
   // The fallback for a browser without localStorage: the values are lost when
-  // the page reloads.
+  // the page reloads. A value is here only if localStorage has failed to store
+  // it. Otherwise, a token that the user removes in another tab would stay in
+  // use in this tab.
   const memoryValues = new Map();
 
   function readStoredValue(key) {
+    if (memoryValues.has(key)) return memoryValues.get(key);
     try {
-      return window.localStorage.getItem(key) || memoryValues.get(key) || '';
+      return window.localStorage.getItem(key) || '';
     } catch (error) {
-      return memoryValues.get(key) || '';
+      return '';
     }
   }
 
   function writeStoredValue(key, value) {
-    memoryValues.set(key, value);
     try {
       if (value.length > 0) window.localStorage.setItem(key, value);
       else window.localStorage.removeItem(key);
+      memoryValues.delete(key);
     } catch (error) {
-      // The value stays in memory only.
+      memoryValues.set(key, value);
     }
   }
 
@@ -1754,16 +1757,25 @@
     submissionError = null;
     return renderPanel()
       .then(() => store.getAll())
-      .then((changes) =>
-        buildReviewIssue(changes)
+      .then((changes) => {
+        // Another tab can have removed the token, discarded the changes, or
+        // submitted them since this tab has shown the button.
+        if (
+          changes.length === 0 ||
+          readStoredValue(tokenStorageKey).length === 0 ||
+          submissionOfChanges(changes) !== null
+        ) {
+          return null;
+        }
+        return buildReviewIssue(changes)
           .then(createGitHubIssue)
           .then((issue) =>
             writeStoredValue(
               submissionStorageKey,
               JSON.stringify({ fingerprint: changesFingerprint(changes), number: Number(issue.number) }),
             ),
-          ),
-      )
+          );
+      })
       .catch((error) => {
         submissionError = error.message;
       })

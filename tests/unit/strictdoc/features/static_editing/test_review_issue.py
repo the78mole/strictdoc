@@ -112,8 +112,37 @@ def test_09_report_shortens_long_lists_and_values():
         for index_ in range(105)
     ]
     report = create_review_report(results)
-    assert "- and 5 more\n" in report
+    listed_entries = report.count("- `REQ-")
+    assert 50 < listed_entries < 100
+    assert f"- and {105 - listed_entries} more\n" in report
     assert max(len(line_) for line_ in report.split("\n")) < 160
+
+    for result_ in results:
+        result_.node_title = "Title"
+    assert "- and 5 more\n" in create_review_report(results)
+
+
+def test_11_report_fits_into_a_pull_request():
+    results = [
+        ChangeResult(
+            document_path="input.sdoc",
+            node_label="A" * 1000,
+            status=status_,
+            messages=["B" * 1000, "C" * 1000],
+            operation=operation_,
+        )
+        for status_, operation_ in (
+            (ChangeStatus.APPLIED, "update_node"),
+            (ChangeStatus.APPLIED, "create_node"),
+            (ChangeStatus.APPLIED, "delete_node"),
+            (ChangeStatus.ALREADY_APPLIED, "update_node"),
+            (ChangeStatus.CONFLICT, "update_node"),
+        )
+        for _ in range(100)
+    ]
+    report = create_review_report(results)
+    assert report.count("### ") == 5
+    assert len(report) < 61000
 
 
 def test_10_report_without_changes():
