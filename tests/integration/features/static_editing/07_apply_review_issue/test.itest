@@ -1,0 +1,15 @@
+#
+# The apply-changes command reads the changes from the text of a GitHub issue
+# that the static editor has submitted. The report lists the nodes with their
+# titles as code spans, so that GitHub does not process their content.
+#
+# @relation(SDOC-SRS-221, scope=file)
+#
+
+RUN: mkdir -p %T/input
+RUN: cp %S/input/input.sdoc %T/input/input.sdoc
+
+RUN: %expect_exit 1 %strictdoc apply-changes %T/input %S/issue.md --report %T/report.md | filecheck %s
+CHECK: REQ-2 (input.sdoc): applied
+CHECK: Applied 4 change(s) to 1 document(s). Already applied: 0. Conflicts: 0. Errors: 1.
+RUN: %diff %S/expected_report.md %T/report.md

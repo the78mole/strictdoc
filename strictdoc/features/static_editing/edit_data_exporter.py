@@ -4,6 +4,7 @@
 
 import json
 import os
+from typing import Optional
 
 from strictdoc.core.document_meta import DocumentMeta
 from strictdoc.core.traceability_index import TraceabilityIndex
@@ -40,6 +41,7 @@ def get_static_editing_script_path(document: SDocDocument) -> str:
 
 def export_static_editing_data(
     traceability_index: TraceabilityIndex,
+    github_repository: Optional[str] = None,
 ) -> None:
     # The next free UID numbers are counted over all documents.
     next_uid_numbers = compute_next_uid_numbers(traceability_index)
@@ -55,6 +57,7 @@ def export_static_editing_data(
             next_uid_numbers,
             incoming_relations,
             project_uids,
+            github_repository,
         )
         output_path = get_static_editing_data_path(document_)
         os.makedirs(os.path.dirname(output_path), exist_ok=True)

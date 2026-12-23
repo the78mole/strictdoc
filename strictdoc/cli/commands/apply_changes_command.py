@@ -16,6 +16,7 @@ from strictdoc.features.static_editing.apply_changes import (
     ChangeStatus,
     load_changes_file,
 )
+from strictdoc.features.static_editing.review_issue import create_review_report
 from strictdoc.formats.sdoc.errors.document_tree_error import DocumentTreeError
 from strictdoc.formats.sdoc.writer import SDWriter
 from strictdoc.helpers.parallelizer import Parallelizer
@@ -37,7 +38,10 @@ a conflict and leaves the node unchanged. A change that the documents already
 contain is skipped.
 
 The command exits with the code 1 if a change has a conflict or an error.
-With --dry-run, the command reports the result without writing any file.
+With --dry-run, the command does not change the documents.
+
+A changes file with the extension .md contains the text of a GitHub issue that
+the static editor has submitted.
 """
 
     @classmethod
@@ -51,13 +55,26 @@ With --dry-run, the command reports the result without writing any file.
             "changes_files",
             type=str,
             nargs="+",
-            help="One or more JSON files exported by the static editor.",
+            help=(
+                "One or more JSON files exported by the static editor, or "
+                "Markdown files (.md) with the text of a review issue."
+            ),
         )
         parser.add_argument(
             "--dry-run",
             action="store_true",
             default=False,
-            help="Report the result without writing any file.",
+            help="Report the result without changing the documents.",
+        )
+        parser.add_argument(
+            "--report",
+            type=str,
+            default=None,
+            metavar="PATH",
+            help=(
+                "Write a Markdown report about the changed, new, and deleted "
+                "nodes to this file."
+            ),
         )
         add_config_argument(parser)
 
@@ -65,6 +82,7 @@ With --dry-run, the command reports the result without writing any file.
         self.input_path: str = args.input_path
         self.changes_files: List[str] = args.changes_files
         self.dry_run: bool = args.dry_run
+        self.report_path: Optional[str] = args.report
         self.config_path: Optional[str] = args.config
 
     def run(self, parallelizer: Parallelizer) -> None:
@@ -109,6 +127,11 @@ With --dry-run, the command reports the result without writing any file.
 
         if not self.dry_run:
             self._write_documents(applier, project_config)
+        if self.report_path is not None:
+            with Path(self.report_path).open(
+                "w", encoding="utf8"
+            ) as report_file:
+                report_file.write(create_review_report(results))
 
         has_failures = self._print_summary(applier, results)
         if has_failures:
