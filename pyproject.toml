@@ -117,7 +117,7 @@ dependencies = [
 
     # HTML2PDF dependencies
     "html2pdf4doc == 0.1.1",
-    "pypdf==6.*,>=6.5.0",
+    "pypdf==7.*,>=7.2.0",
 
     # Robot Framework dependencies
     "robotframework >= 4.0.0",
@@ -192,10 +192,10 @@ check = [
 
     "filecheck>=0.0.20,<1.0.0",
     "pytidylib>=0.3.2",
-    # Pinned exactly (narrower than the project's own ">=6.5.0, ==6.*") to
+    # Pinned exactly (narrower than the project's own ">=7.2.0, ==7.*") to
     # keep the HTML2PDF integration tests validated against a known-good
-    # pypdf release; text-extraction behavior has changed across 6.x.
-    "pypdf==6.21.4",
+    # pypdf release; text-extraction behavior has changed across releases.
+    "pypdf==7.4.2",
 
     # End2end tests.
     # A bare "seleniumbase" leads uv's resolver into an ancient 1.x branch
