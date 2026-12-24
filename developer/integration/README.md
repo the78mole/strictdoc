@@ -44,16 +44,18 @@ If a feature branch was rebased, for example onto a new upstream `main`,
 the merge can repeat old conflicts. In this case, build the branch again:
 
 ```sh
-git checkout -B integration/all-features origin/feature/static-editing
+git checkout -B integration/all-features origin/main
+git merge origin/feature/static-editing
 git merge origin/feature/html-single
 git merge origin/feature/choice-statistics
-git checkout <old head> -- developer/integration \
-    tests/end2end/html_single/03_quick_choice_buttons \
-    tests/end2end/html_single/04_navigate_and_edit \
-    tests/integration/features/html_single/07_static_editing_data \
-    tests/integration/features/choice_statistics/04_html_single
-# Apply the .edit.json change to html_single_exporter.py again.
-git push --force-with-lease origin integration/all-features
+# Cherry-pick the commits that exist only on this branch. To list them:
+#   git log --no-merges origin/integration/all-features \
+#       --not origin/main <old heads of the feature branches>
+git cherry-pick <commits>
+# Keep the old history, so that the push needs no force. This merge does
+# not change any file.
+git merge -s ours origin/integration/all-features
+git push origin integration/all-features
 ```
 
 The merges usually conflict only in the documentation: the user guide,

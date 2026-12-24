@@ -1,6 +1,8 @@
 """
-The single-file export shows the pages of the HTML export, follows the
-links between them, keeps the browser history and runs the static editor.
+Navigates and edits in the single-file export.
+
+The file shows the pages of the HTML export, follows the links between them,
+keeps the browser history and runs the static editor.
 
 @relation(SDOC-SRS-218, scope=file)
 """
@@ -26,7 +28,7 @@ class Test(E2ECase):
         self.switch_to_default_content()
         self.switch_to_frame(SELECTOR_FRAME)
 
-    def test(self):
+    def test(self) -> None:
         with HTMLSingleTestExporter(
             input_path=path_to_this_test_file_folder
         ) as exporter:

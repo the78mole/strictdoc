@@ -112,8 +112,9 @@ class _FieldInstance:
 
 def load_changes_file(path_to_changes_file: str) -> List[Dict[str, Any]]:
     """
-    Load the changes from a JSON file, or from a Markdown file (.md) with the
-    text of a review issue.
+    Load the changes from a JSON file or a Markdown file.
+
+    A Markdown file (.md) contains the text of a review issue.
     """
     try:
         with Path(path_to_changes_file).open(encoding="utf8") as changes_file:

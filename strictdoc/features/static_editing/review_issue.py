@@ -1,6 +1,5 @@
 """
-Reads the changes of the static editor from the text of a GitHub issue and
-writes a Markdown report about the applied changes.
+Reads the changes from a review issue and writes a report about them.
 
 The static editor submits a review as a GitHub issue. The issue text contains
 a marker line, followed by a fenced code block with the changes. The info
@@ -79,8 +78,10 @@ def extract_changes_from_review_issue(issue_text: str) -> str:
 
 def create_review_report(results: List[ChangeResult]) -> str:
     """
-    Create a Markdown list of the changed, new, and deleted nodes, and of the
-    changes that were not applied.
+    Create a Markdown report about the changes of a review.
+
+    The report lists the changed, new, and deleted nodes, and the changes that
+    were not applied.
     """
     applied = [
         result_ for result_ in results if result_.status == ChangeStatus.APPLIED

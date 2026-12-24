@@ -17,7 +17,7 @@ path_to_this_test_file_folder = Path(__file__).resolve().parent
 
 SELECTOR_SUBMIT = '[data-testid="static-editing-submit-action"]'
 SELECTOR_SETTINGS = '[data-testid="static-editing-settings-action"]'
-SELECTOR_TOKEN = '[data-testid="static-editing-token"]'
+SELECTOR_TOKEN = '[data-testid="static-editing-token"]'  # noqa: S105
 SELECTOR_ERROR = '[data-testid="static-editing-submission-error"]'
 SELECTOR_SUBMISSION = '[data-testid="static-editing-submission"]'
 
@@ -165,7 +165,7 @@ class Test(E2ECase):
             assert self.get_github_requests() == []
 
             token_key = (
-                "strictdoc-static-editing-github-token-"
+                "strictdoc-static-editing-github-token-"  # noqa: S105
                 "example-owner/example-project"
             )
             self.remove_local_storage_item(submission_key)

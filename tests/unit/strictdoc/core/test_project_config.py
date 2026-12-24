@@ -433,7 +433,6 @@ def create_config():
         path_to_config=str(path_to_config)
     )
     project_config.input_paths = [str(tmp_path)]
-    project_config.input_paths = [str(tmp_path)]
     project_config.validate_and_finalize()
 
     assert ".conda-envs" in project_config.exclude_doc_paths
@@ -516,7 +515,7 @@ def test_91_relevant_source_nodes_entry_with_source_nodes() -> None:
         )
 
 
-def test_90_static_editing_github_repository(tmp_path):
+def test_90_static_editing_github_repository(tmp_path: Path) -> None:
     project_config = ProjectConfig(
         static_editing_github_repository="my-name/my.project"
     )

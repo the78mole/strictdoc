@@ -5,6 +5,7 @@
 import base64
 import gzip
 import json
+from pathlib import Path
 
 import pytest
 
@@ -35,24 +36,24 @@ def _compress(text: str) -> str:
     return base64.b64encode(gzip.compress(text.encode("utf-8"))).decode()
 
 
-def test_01_plain_json():
+def test_01_plain_json() -> None:
     changes = json.dumps({"value": "```json\n```\nä"}, indent=2)
     assert extract_changes_from_review_issue(_issue("json", changes)) == (
         changes
     )
 
 
-def test_02_windows_line_endings():
+def test_02_windows_line_endings() -> None:
     issue_text = _issue("json", "{\n}").replace("\n", "\r\n")
     assert extract_changes_from_review_issue(issue_text) == "{\n}"
 
 
-def test_03_compressed_json():
+def test_03_compressed_json() -> None:
     issue_text = _issue("gzip-base64", _compress('{"value": "ä"}'))
     assert extract_changes_from_review_issue(issue_text) == '{"value": "ä"}'
 
 
-def test_04_no_changes():
+def test_04_no_changes() -> None:
     with pytest.raises(ChangesFileError, match="contains no changes"):
         extract_changes_from_review_issue("```json\n{}\n```\n")
 
@@ -60,12 +61,12 @@ def test_04_no_changes():
 @pytest.mark.parametrize(
     "content", ["not base64!", "bm90IGd6aXA=", _compress("{}")[:16]]
 )
-def test_05_invalid_compressed_content(content):
+def test_05_invalid_compressed_content(content: str) -> None:
     with pytest.raises(ChangesFileError):
         extract_changes_from_review_issue(_issue("gzip-base64", content))
 
 
-def test_06_too_large_content(monkeypatch):
+def test_06_too_large_content(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(review_issue, "MAX_DECOMPRESSED_SIZE", 100)
     with pytest.raises(ChangesFileError, match="too large"):
         extract_changes_from_review_issue(
@@ -73,7 +74,7 @@ def test_06_too_large_content(monkeypatch):
         )
 
 
-def test_07_load_changes_file(tmp_path):
+def test_07_load_changes_file(tmp_path: Path) -> None:
     changes = {
         "schema": "strictdoc-static-editing-changes",
         "version": 1,
@@ -86,7 +87,7 @@ def test_07_load_changes_file(tmp_path):
     assert load_changes_file(str(path_to_issue)) == [{"op": "update_node"}]
 
 
-def test_08_report_does_not_contain_active_markdown():
+def test_08_report_does_not_contain_active_markdown() -> None:
     result = ChangeResult(
         document_path="input.sdoc",
         node_label="REQ-1",
@@ -100,7 +101,7 @@ def test_08_report_does_not_contain_active_markdown():
     )
 
 
-def test_09_report_shortens_long_lists_and_values():
+def test_09_report_shortens_long_lists_and_values() -> None:
     results = [
         ChangeResult(
             document_path="input.sdoc",
@@ -122,7 +123,7 @@ def test_09_report_shortens_long_lists_and_values():
     assert "- and 5 more\n" in create_review_report(results)
 
 
-def test_11_report_fits_into_a_pull_request():
+def test_11_report_fits_into_a_pull_request() -> None:
     results = [
         ChangeResult(
             document_path="input.sdoc",
@@ -145,5 +146,5 @@ def test_11_report_fits_into_a_pull_request():
     assert len(report) < 61000
 
 
-def test_10_report_without_changes():
+def test_10_report_without_changes() -> None:
     assert create_review_report([]) == "The review contains no changes.\n"

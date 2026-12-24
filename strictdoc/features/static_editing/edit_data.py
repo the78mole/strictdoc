@@ -253,8 +253,9 @@ def collect_project_uids(
 
 def get_node_title(node: SDocNode) -> str:
     """
-    Return the first line of the TITLE field, or an empty string if the node
-    has no title.
+    Return the first line of the TITLE field.
+
+    Return an empty string if the node has no title.
     """
     title_fields = node.ordered_fields_lookup.get(
         RequirementFieldName.TITLE, []

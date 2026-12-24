@@ -28,7 +28,7 @@ class Test(E2ECase):
         self.switch_to_default_content()
         self.switch_to_frame(SELECTOR_FRAME)
 
-    def test(self):
+    def test(self) -> None:
         with HTMLSingleTestExporter(
             input_path=path_to_this_test_file_folder
         ) as exporter:

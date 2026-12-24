@@ -1079,11 +1079,12 @@ class ProjectConfig:
             re.fullmatch(r"[A-Za-z0-9-]+/[A-Za-z0-9._-]+", github_repository)
             is None
         ):
-            raise ValueError(
+            msg = (
                 "config: static_editing_github_repository: "
                 'must have the format "owner/name": '
                 f"{github_repository}."
             )
+            raise ValueError(msg)
 
         #
         # Validate the draw.io editor address.

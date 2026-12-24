@@ -1,6 +1,7 @@
 """
-Runs the shell scripts of the GitHub Actions workflow from the user guide
-against a local Git repository. A fake gh command records the calls.
+Runs the shell scripts of the GitHub Actions workflow from the user guide.
+
+The scripts work on a local Git repository. A fake gh command records the calls.
 
 @relation(SDOC-SRS-221, scope=file)
 """
@@ -188,18 +189,18 @@ class WorkflowRunner:
 
 
 @pytest.fixture
-def runner(tmp_path):
+def runner(tmp_path: Path) -> WorkflowRunner:
     return WorkflowRunner(tmp_path)
 
 
-def test_01_sender_with_write_access(runner):
+def test_01_sender_with_write_access(runner: WorkflowRunner) -> None:
     check_script, _ = _load_scripts()
     assert runner.run_script(check_script) == 0
     assert runner.is_applied()
     assert "issue comment" not in runner.read_log()
 
 
-def test_02_sender_without_write_access(runner):
+def test_02_sender_without_write_access(runner: WorkflowRunner) -> None:
     check_script, _ = _load_scripts()
     runner.environment["FAKE_PERMISSION"] = "read"
     assert runner.run_script(check_script) == 0
@@ -207,7 +208,7 @@ def test_02_sender_without_write_access(runner):
     assert "add the label `apply-review`" in runner.read_log()
 
 
-def test_03_open_pull_request_exists(runner):
+def test_03_open_pull_request_exists(runner: WorkflowRunner) -> None:
     check_script, _ = _load_scripts()
     runner.environment["FAKE_OPEN_PR"] = "https://pr"
     assert runner.run_script(check_script) == 0
@@ -215,7 +216,7 @@ def test_03_open_pull_request_exists(runner):
     assert "exists already: https://pr" in runner.read_log()
 
 
-def test_04_complete_review(runner):
+def test_04_complete_review(runner: WorkflowRunner) -> None:
     _, apply_script = _load_scripts()
     runner.write_issue(
         [_update_title("REQ-1", "First requirement", "$(touch pwned) `id`")]
@@ -235,7 +236,7 @@ def test_04_complete_review(runner):
     ).split() == ["input.sdoc"]
 
 
-def test_05_review_with_conflict(runner):
+def test_05_review_with_conflict(runner: WorkflowRunner) -> None:
     _, apply_script = _load_scripts()
     runner.write_issue(
         [
@@ -251,7 +252,7 @@ def test_05_review_with_conflict(runner):
     assert "### Not applied\n\n- `REQ-2" in log
 
 
-def test_06_review_without_effect(runner):
+def test_06_review_without_effect(runner: WorkflowRunner) -> None:
     _, apply_script = _load_scripts()
     runner.write_issue([_update_title("REQ-2", "Old title", "New title")])
     assert runner.run_script(apply_script) == 0
@@ -260,7 +261,7 @@ def test_06_review_without_effect(runner):
     assert "The review changes no document." in log
 
 
-def test_07_invalid_review(runner):
+def test_07_invalid_review(runner: WorkflowRunner) -> None:
     _, apply_script = _load_scripts()
     Path(runner.environment["GITHUB_EVENT_PATH"]).write_text(
         json.dumps({"issue": {"body": "No changes"}}), encoding="utf8"
@@ -269,7 +270,7 @@ def test_07_invalid_review(runner):
     assert "cannot apply the review: https://run" in runner.read_log()
 
 
-def test_08_pull_request_is_not_allowed(runner):
+def test_08_pull_request_is_not_allowed(runner: WorkflowRunner) -> None:
     _, apply_script = _load_scripts()
     runner.write_issue(
         [_update_title("REQ-1", "First requirement", "New title")]
