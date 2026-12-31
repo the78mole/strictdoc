@@ -21,8 +21,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Dict, List, Optional
 
-import orjson
-
 from strictdoc.core.project_config import ProjectConfig
 from strictdoc.features.html_single.html_single_config import (
     HTMLSingleFontsMode,
@@ -249,7 +247,7 @@ def read_chunk_html(chunk_content: bytes) -> Optional[str]:
     match = CHUNK_PAYLOAD_PATTERN.search(chunk_content)
     if match is None:
         return None
-    payload = orjson.loads(match.group(1))
+    payload = json.loads(match.group(1))
     if isinstance(payload, str):
         return payload
     if isinstance(payload, dict) and "z" in payload:
